@@ -1,0 +1,305 @@
+<!doctype html>
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  RQ ANSWER FORM — CANONICAL TEMPLATE (qa-shared)
+  ───────────────────────────────────────────────────────────────────────────
+  ฟอร์ม RQ (open questions) แบบ interactive สำหรับให้ SA/BA กรอกคำตอบ
+  ใช้โดย skill /requirement-review (stage 01) ทุกครั้งที่มี RQ ค้าง
+  → output: spec-kit/<feature>/qa/RQ-open-questions.html
+
+  วิธีใช้ (copy ไฟล์นี้ไปที่ qa/RQ-open-questions.html แล้วแก้ 2 จุดเท่านั้น):
+    1) CONFIG  — title / sub / intro / storageKey / md filename / wikiBase
+    2) DATA    — รายการ RQ ของโครงการนั้น (schema ด้านล่าง)
+  *** ห้ามแก้ CSS หรือ JS engine — แก้ที่ template กลางนี้ที่เดียว ***
+
+  DATA schema (1 object = 1 RQ card):
+    { g:  'blocker'|'defect'|'narrow'|'gap',   // กลุ่ม → สี+หัวข้อ (ดู GRP)
+      id: 'RQ-01',                              // รหัสแสดงบน badge
+      t:  'หัวข้อคำถามสั้น ๆ',                   // title
+      ctx:`บริบท (HTML ได้: <b> <code> <ul><li>) — เล่าว่าเอกสารขัด/ขาดตรงไหน`,
+      links:[[pageId,'label']],                 // ลิงก์ wiki จริง (pageId เท่านั้น; ไม่มี=[]  ห้ามเดา)
+      qs:[ { q:'คำถามย่อย',
+             o:['ตัวเลือก 1','ตัวเลือก 2','อื่น ๆ (โปรดระบุ)'] } ]  // choice; ปิดท้ายด้วย "อื่น ๆ"
+    }
+  กลุ่ม (g): blocker=🔴 ตอบไม่ได้เขียน TC ไม่ได้ · defect=🟣 schema/binding ผิด ·
+            narrow=🟡 CONFLICT ที่เหลือเคาะประเด็นเดียว · gap=⚪ ช่องว่างที่ยืนยันว่าไม่มีในเอกสาร
+  ═══════════════════════════════════════════════════════════════════════════
+-->
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ — แบบฟอร์มตอบคำถาม QA</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --ink:#1a2230; --muted:#5d6b80; --line:#dfe5ee;
+    --blue:#1d63c9; --blue-soft:#eaf1fd;
+    --red:#c0392b; --red-soft:#fdeceb;
+    --amber:#b7791f; --amber-soft:#fdf6e7;
+    --green:#1e7a4d;
+    --purple:#6b3fa0; --purple-soft:#f2ecfa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Sarabun","Leelawadee UI","Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.65}
+  code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.88em;
+    background:#eef1f6;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+
+  header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);
+    box-shadow:0 1px 6px rgba(0,0,0,.05)}
+  .hwrap{max-width:1000px;margin:0 auto;padding:12px 20px}
+  h1{margin:0 0 2px;font-size:18px}
+  .sub{color:var(--muted);font-size:13px}
+  .bar{height:7px;background:#e6eaf1;border-radius:99px;overflow:hidden;margin-top:9px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1d63c9,#3fa2f7);transition:width .25s}
+  .hrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:9px}
+  .hrow .grow{flex:1;min-width:120px}
+
+  main{max-width:1000px;margin:0 auto;padding:20px}
+  .intro{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);
+    border-radius:8px;padding:16px 18px;margin-bottom:20px}
+  .intro p{margin:.5em 0}
+
+  .grp{margin:26px 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .grp .n{background:var(--ink);color:#fff;border-radius:99px;font-size:12px;padding:2px 9px;font-weight:600}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin-bottom:14px}
+  .card.done{border-left-color:var(--green)!important;background:#fcfefd}
+  .card.blocker{border-left:4px solid var(--red)}
+  .card.defect{border-left:4px solid var(--purple)}
+  .card.narrow{border-left:4px solid var(--amber)}
+  .card.gap{border-left:4px solid var(--muted)}
+
+  .cid{display:inline-block;font-weight:700;font-size:13px;padding:2px 9px;border-radius:5px;margin-right:8px}
+  .blocker .cid{background:var(--red-soft);color:var(--red)}
+  .defect  .cid{background:var(--purple-soft);color:var(--purple)}
+  .narrow  .cid{background:var(--amber-soft);color:var(--amber)}
+  .gap     .cid{background:#eceff4;color:var(--muted)}
+  .ctitle{font-weight:600;font-size:15.5px}
+  .ctop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .tick{color:var(--green);font-weight:700;font-size:13px;white-space:nowrap;visibility:hidden}
+  .card.done .tick{visibility:visible}
+
+  .ctx{color:#33415c;font-size:14px;margin:10px 0;background:#fafbfd;border:1px solid var(--line);
+    border-radius:7px;padding:11px 13px}
+  .ctx ul{margin:.4em 0;padding-left:1.2em}
+  .ctx li{margin:.25em 0}
+
+  .links{margin:9px 0 4px;font-size:13px}
+  .links a{display:inline-block;background:var(--blue-soft);color:var(--blue);text-decoration:none;
+    border:1px solid #cfe0fa;border-radius:5px;padding:2px 8px;margin:3px 5px 3px 0}
+  .links a:hover{background:#dbe8fc}
+
+  .q{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+  .qt{font-weight:600;font-size:14.5px;margin-bottom:8px;display:flex;gap:10px;
+      align-items:baseline;justify-content:space-between}
+  .clr{flex:none;font-weight:600;font-size:12px;color:var(--muted);background:#fff;
+      border:1px solid var(--line);border-radius:5px;padding:2px 8px;cursor:pointer}
+  .clr:hover{color:var(--red);border-color:#e8b4ae;background:var(--red-soft)}
+  label.opt{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border:1px solid var(--line);
+    border-radius:7px;margin-bottom:6px;cursor:pointer;background:#fff;transition:.12s}
+  label.opt:hover{border-color:#b9cbe8;background:#fbfcff}
+  label.opt.sel{border-color:var(--blue);background:var(--blue-soft)}
+  label.opt input{margin-top:4px;flex:none}
+  textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 11px;
+    font-family:inherit;font-size:14px;resize:vertical;min-height:62px;background:#fff}
+  textarea:focus{outline:2px solid var(--blue-soft);border-color:var(--blue)}
+  .other{margin-top:4px}
+
+  button{font-family:inherit;font-size:14px;border-radius:7px;padding:8px 15px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600}
+  button:hover{background:#f3f6fb}
+  button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.pri:hover{background:#1854ae}
+  .foot{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:18px;margin-top:24px;text-align:center}
+  .saved{color:var(--green);font-size:12.5px;min-height:1.2em}
+  select{font-family:inherit;font-size:13.5px;padding:6px 9px;border-radius:6px;border:1px solid var(--line);background:#fff}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:6px}
+  @media(max-width:640px){ .ctop{flex-direction:column} main{padding:14px} }
+</style>
+</head>
+<body>
+
+<header>
+ <div class="hwrap">
+  <h1 id="h-title">RQ — แบบฟอร์มตอบคำถาม QA</h1>
+  <div class="sub" id="h-sub"></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="hrow">
+    <span class="grow sub" id="prog">ตอบแล้ว 0</span>
+    <select id="filter">
+      <option value="all">แสดงทั้งหมด</option>
+      <option value="blocker">เฉพาะ Blocker</option>
+      <option value="defect">เฉพาะข้อบกพร่อง</option>
+      <option value="narrow">เฉพาะ CONFLICT ที่แคบลงแล้ว</option>
+      <option value="gap">เฉพาะช่องว่าง</option>
+      <option value="todo">เฉพาะที่ยังไม่ตอบ</option>
+    </select>
+    <button id="export" class="pri">⬇ บันทึกคำตอบเป็นไฟล์ .md</button>
+  </div>
+  <div class="saved" id="saved"></div>
+ </div>
+</header>
+
+<main>
+ <div class="intro" id="h-intro"></div>
+ <div id="app"></div>
+
+ <div class="foot">
+  <p>ตอบครบแล้วกดปุ่มด้านล่างเพื่อดาวน์โหลดไฟล์คำตอบ</p>
+  <button id="export2" class="pri">⬇ บันทึกคำตอบเป็นไฟล์ .md</button>
+  <button id="reset">ล้างคำตอบทั้งหมด</button>
+  <div class="hint">ไฟล์ที่ได้จะมีทั้งคำถามและคำตอบ อ่านต่อได้ทันที · ตอบแล้วบันทึกกลับ 00b/00c ก่อนรัน 02/03</div>
+ </div>
+</main>
+
+<script>
+/* ═══ 1) แก้ CONFIG ต่อโครงการ ═══ */
+const CONFIG = {
+  title: 'RQ — <ชื่อโครงการ/โมดูล> : แบบฟอร์มตอบคำถาม QA',
+  sub:   'Stage 01 · snapshot เอกสาร <วันที่> · <N> คำถาม',
+  intro: `<p><b>ถึง SA / BA</b> — คำถามในฟอร์มนี้คือจุดที่ <b>เอกสารไม่มีคำตอบจริง ๆ หรือขัดกันเอง</b> ไม่ใช่ "หาไม่เจอ"</p>
+          <p><b>วิธีใช้:</b> แต่ละข้อมีตัวเลือกให้กด ถ้าไม่ตรงพิมพ์เองในช่อง "อื่น ๆ" ได้ · <b>ระบบบันทึกอัตโนมัติในเครื่องคุณ</b> · ตอบเสร็จกด <b>"บันทึกคำตอบเป็นไฟล์ .md"</b> แล้วส่งกลับ QA · <b>เลือกผิดแก้ได้:</b> กดตัวเลือกเดิมซ้ำ = ยกเลิก หรือกด "✕ ล้างข้อนี้"</p>`,
+  wikiBase: 'http://wiki.thaisamut.co.th/pages/viewpage.action?pageId=',
+  storageKey: 'PROJECT-rq-answers-v1',   // เปลี่ยนให้ unique ต่อโครงการ (กัน localStorage ชนกัน)
+  mdTitle: '<ชื่อโครงการ> RQ : คำตอบจาก SA/BA',
+  mdFilePrefix: 'project-rq-answers'
+};
+
+/* ═══ 2) แก้ DATA ต่อโครงการ (ดู schema ในคอมเมนต์หัวไฟล์) ═══ */
+const DATA = [
+{g:'blocker', id:'RQ-01', t:'<หัวข้อคำถาม blocker>',
+ ctx:`<บริบท — เอกสารขัด/ขาดตรงไหน (ใส่ <b>/<code>/<ul> ได้)>`,
+ links:[[0,'<page label>']],   /* ใส่ pageId จริงเท่านั้น; ไม่มี = links:[] */
+ qs:[{q:'<คำถามย่อย>', o:['<ตัวเลือก 1>','<ตัวเลือก 2>','อื่น ๆ (โปรดระบุ)']}]},
+];
+
+/* ═══ engine — ห้ามแก้ ═══ */
+const W = id => CONFIG.wikiBase + id;
+const KEY = CONFIG.storageKey;
+document.title = CONFIG.title;
+document.getElementById('h-title').textContent = CONFIG.title;
+document.getElementById('h-sub').innerHTML = CONFIG.sub;
+document.getElementById('h-intro').innerHTML = CONFIG.intro;
+
+let ans = JSON.parse(localStorage.getItem(KEY) || '{}');
+const app=document.getElementById('app');
+const GRP={blocker:'🔴 Blocker — ไม่มีคำตอบ = เขียน Test Case ไม่ได้',
+           defect:'🟣 ข้อบกพร่อง schema/binding (ขอการตัดสินใจแก้ต้นทาง)',
+           narrow:'🟡 CONFLICT ที่แคบลงแล้ว — เหลือเคาะประเด็นเดียว',
+           gap:'⚪ ช่องว่าง — ยืนยันแล้วว่าไม่มีในเอกสาร'};
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+const totalQs = () => DATA.reduce((s,d)=>s+d.qs.length,0);
+const filled  = a => !!(a && (a.sel!=null || (a.txt||'').trim()));
+const answeredQs = () => DATA.reduce((s,d)=>s+d.qs.filter((_,qi)=>filled(ans[d.id+'|'+qi])).length,0);
+const itemDone = d => d.qs.every((_,qi)=>filled(ans[d.id+'|'+qi]));
+
+function render(){
+  app.innerHTML='';
+  const f=document.getElementById('filter').value;
+  let cur=null;
+  DATA.forEach(d=>{
+    if(f!=='all' && f!=='todo' && d.g!==f) return;
+    if(f==='todo' && itemDone(d)) return;
+    if(d.g!==cur && (f==='all'||f==='todo')){
+      cur=d.g;
+      const h=document.createElement('div'); h.className='grp';
+      h.innerHTML=`<span>${GRP[d.g]}</span><span class="n">${DATA.filter(x=>x.g===d.g).length} ข้อ</span>`;
+      app.appendChild(h);
+    }
+    const c=document.createElement('div');
+    c.className='card '+d.g+(itemDone(d)?' done':'');
+    let h=`<div class="ctop"><div><span class="cid">${d.id}</span><span class="ctitle">${d.t}</span></div>
+           <span class="tick">✓ ตอบครบ</span></div>`;
+    if(d.ctx) h+=`<div class="ctx">${d.ctx}</div>`;
+    if(d.links&&d.links.length)
+      h+=`<div class="links">📎 ${d.links.map(([id,label])=>`<a href="${W(id)}" target="_blank" rel="noopener">${label}</a>`).join('')}</div>`;
+    d.qs.forEach((q,qi)=>{
+      const k=d.id+'|'+qi, a=ans[k]||{};
+      h+=`<div class="q"><div class="qt"><span>▸ ${q.q}</span>`;
+      if(a.sel!=null) h+=`<button type="button" class="clr" data-clr="${k}">✕ ล้างข้อนี้</button>`;
+      h+=`</div>`;
+      q.o.forEach((o,oi)=>{
+        h+=`<label class="opt${a.sel===oi?' sel':''}" title="${a.sel===oi?'กดซ้ำเพื่อยกเลิกการเลือก':''}">
+             <input type="radio" name="${k}" value="${oi}" ${a.sel===oi?'checked':''}
+              data-k="${k}" data-oi="${oi}"><span>${esc(o)}</span></label>`;
+      });
+      h+=`<div class="other"><textarea placeholder="อื่น ๆ / รายละเอียดเพิ่มเติม (พิมพ์เองได้)"
+            data-k="${k}">${esc(a.txt||'')}</textarea></div></div>`;
+    });
+    c.innerHTML=h;
+    app.appendChild(c);
+  });
+  app.querySelectorAll('input[type=radio]').forEach(r=>{
+    r.onclick=()=>{
+      const k=r.dataset.k, oi=+r.dataset.oi;
+      const same=(ans[k]||{}).sel===oi;
+      ans[k]=Object.assign({},ans[k],{sel: same?null:oi});
+      save(); render();
+    };
+  });
+  app.querySelectorAll('.clr').forEach(b=>{
+    b.onclick=()=>{ const k=b.dataset.clr;
+      ans[k]=Object.assign({},ans[k],{sel:null}); save(); render(); };
+  });
+  app.querySelectorAll('textarea').forEach(t=>{
+    t.oninput=()=>{ const k=t.dataset.k;
+      ans[k]=Object.assign({},ans[k],{txt:t.value}); save(); updateProg(); };
+  });
+  updateProg();
+}
+function updateProg(){
+  const n=answeredQs(), t=totalQs();
+  document.getElementById('prog').textContent=
+    `ตอบแล้ว ${n} / ${t} คำถามย่อย · ${DATA.filter(itemDone).length} / ${DATA.length} หัวข้อครบ`;
+  document.getElementById('bar').style.width=(t?100*n/t:0)+'%';
+}
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(ans));
+  const s=document.getElementById('saved');
+  s.textContent='✓ บันทึกอัตโนมัติแล้ว '+new Date().toLocaleTimeString('th-TH');
+  clearTimeout(window._t); window._t=setTimeout(()=>s.textContent='',2500);
+}
+document.getElementById('filter').onchange=render;
+document.getElementById('reset').onclick=()=>{
+  if(confirm('ล้างคำตอบทั้งหมด? ย้อนกลับไม่ได้')){ ans={}; localStorage.removeItem(KEY); render(); }
+};
+
+function buildMd(){
+  let m=`# ${CONFIG.mdTitle}\n\n`;
+  m+=`- วันที่ตอบ: ${new Date().toLocaleString('th-TH')}\n`;
+  m+=`- ตอบแล้ว: ${answeredQs()} / ${totalQs()} คำถามย่อย (${DATA.filter(itemDone).length} / ${DATA.length} หัวข้อครบ)\n\n---\n`;
+  let cur=null;
+  DATA.forEach(d=>{
+    if(d.g!==cur){ cur=d.g; m+=`\n## ${GRP[d.g]}\n\n`; }
+    m+=`### ${d.id} — ${d.t}\n\n`;
+    if(d.links&&d.links.length)
+      m+=`อ้างอิง: ${d.links.map(([id,l])=>`[${l}](${W(id)})`).join(' · ')}\n\n`;
+    d.qs.forEach((q,qi)=>{
+      const a=ans[d.id+'|'+qi]||{};
+      m+=`**ถาม:** ${q.q}\n\n`;
+      m+=`**ตอบ:** ${a.sel!=null ? q.o[a.sel] : ((a.txt||'').trim() ? '_(ตอบเป็นข้อความด้านล่าง)_' : '_(ยังไม่ตอบ)_')}\n\n`;
+      if((a.txt||'').trim()) m+=`**เพิ่มเติม:** ${a.txt.trim()}\n\n`;
+    });
+  });
+  const un=[];
+  DATA.forEach(d=>d.qs.forEach((q,qi)=>{
+    if(!filled(ans[d.id+'|'+qi])) un.push(`${d.id} — ${q.q}`);
+  }));
+  m+=`\n---\n\n## คำถามที่ยังไม่ได้ตอบ (${un.length})\n\n`;
+  m+= (un.length ? un.map(x=>`- ${x}`).join('\n') : '_ตอบครบทุกข้อแล้ว_')+'\n';
+  return m;
+}
+function download(){
+  const blob=new Blob([buildMd()],{type:'text/markdown;charset=utf-8'});
+  const a=document.createElement('a'), d=new Date(), p=n=>String(n).padStart(2,'0');
+  a.download=`${CONFIG.mdFilePrefix}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.md`;
+  a.href=URL.createObjectURL(blob); a.click(); URL.revokeObjectURL(a.href);
+}
+document.getElementById('export').onclick=download;
+document.getElementById('export2').onclick=download;
+render();
+</script>
+</body>
+</html>
